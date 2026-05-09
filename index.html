@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Baby Cry Translator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="appShell" data-theme="dark">
+      <header class="topbar panel">
+        <div class="brand-block">
+          <p class="eyebrow" id="brandTag">AI Care Dashboard</p>
+          <h1 id="brandTitle">Baby Cry Translator</h1>
+        </div>
+
+        <div class="top-controls">
+          <div class="top-controls-row top-controls-row--profile">
+            <label class="field-inline field-inline--stretch">
+              <span>Baby</span>
+              <select id="profileSelect"></select>
+            </label>
+
+            <button id="addProfileButton" class="icon-button icon-button--square" type="button" aria-label="Add profile">
+              +
+            </button>
+          </div>
+
+          <div class="top-controls-row top-controls-row--settings">
+            <label class="field-inline">
+              <span>Date</span>
+              <input id="datePicker" type="date" />
+            </label>
+
+            <label class="field-inline">
+              <span>Lang</span>
+              <select id="languageSelect">
+                <option value="en">EN</option>
+                <option value="es">ES</option>
+                <option value="fr">FR</option>
+                <option value="de">DE</option>
+              </select>
+            </label>
+
+            <label class="field-inline">
+              <span>Theme</span>
+              <select id="themeSelect">
+                <option value="dark">Dark</option>
+                <option value="contrast">Contrast</option>
+                <option value="system">System</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard">
+        <section class="panel monitor-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="monitorLabel">Monitoring</p>
+              <h2>Live Audio</h2>
+            </div>
+            <div class="status-row status-row--monitor">
+              <span id="monitorStatus" class="status-pill">Ready</span>
+              <button id="notifyButton" class="ghost-button" type="button">Enable Alerts</button>
+            </div>
+          </div>
+
+          <div class="monitor-stage">
+            <canvas id="liveWaveformCanvas" width="1200" height="240"></canvas>
+            <div class="live-overlay">
+              <div>
+                <p class="eyebrow">Live Detection</p>
+                <h3 id="liveSoundType">Background</h3>
+              </div>
+              <div class="meter-group">
+                <div class="meter-stack">
+                  <span>dB</span>
+                  <strong id="dbValue">--</strong>
+                </div>
+                <div class="meter-stack">
+                  <span>Timer</span>
+                  <strong id="durationValue">00:00</strong>
+                </div>
+                <div class="meter-stack">
+                  <span>Pitch</span>
+                  <strong id="pitchValue">--</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="intensity-track" aria-hidden="true">
+            <span id="intensityFill"></span>
+          </div>
+
+          <div class="monitor-actions">
+            <button id="monitorButton" class="primary-button" type="button">Start Monitoring</button>
+            <label class="file-picker">
+              <input id="fileInput" type="file" accept="audio/*" />
+              <span>Upload Audio</span>
+            </label>
+            <button id="manualAnalyzeButton" class="ghost-button" type="button" disabled>
+              Analyze Clip
+            </button>
+          </div>
+
+          <div class="monitor-grid">
+            <article class="mini-card">
+              <p class="eyebrow">Cry Filter</p>
+              <div id="soundTypeBars" class="bar-list"></div>
+            </article>
+
+            <article class="mini-card">
+              <p class="eyebrow">Alert Stack</p>
+              <ul id="alertList" class="compact-list"></ul>
+            </article>
+          </div>
+
+          <div class="settings-grid">
+            <label class="field">
+              <span>Sensitivity</span>
+              <input id="sensitivityInput" type="range" min="0.3" max="0.9" step="0.01" />
+            </label>
+            <label class="field">
+              <span>Escalation (min)</span>
+              <input id="escalationInput" type="number" min="1" max="15" step="1" />
+            </label>
+            <label class="field">
+              <span>Quiet Stop (sec)</span>
+              <input id="quietInput" type="number" min="3" max="20" step="1" />
+            </label>
+            <label class="field">
+              <span>High Pitch (Hz)</span>
+              <input id="highPitchInput" type="number" min="450" max="1200" step="10" />
+            </label>
+            <label class="field toggle-field">
+              <span>Notifications</span>
+              <input id="notificationsToggle" type="checkbox" />
+            </label>
+            <label class="field toggle-field">
+              <span>Vibrate Only</span>
+              <input id="vibrateToggle" type="checkbox" />
+            </label>
+            <label class="field toggle-field">
+              <span>DND</span>
+              <input id="dndToggle" type="checkbox" />
+            </label>
+            <label class="field toggle-field">
+              <span>Background</span>
+              <input id="backgroundToggle" type="checkbox" />
+            </label>
+          </div>
+        </section>
+
+        <section class="panel prediction-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="insightsLabel">Insights</p>
+              <h2 id="latestDetectionTitle">Latest Detection</h2>
+            </div>
+            <div class="confidence-ring" id="confidenceRing">
+              <span id="confidenceValue">0%</span>
+            </div>
+          </div>
+
+          <div id="primarySummaryCard" class="hero-card tone-idle">
+            <div>
+              <p class="eyebrow">Primary Call</p>
+              <h3 id="primaryLabel">Awaiting audio</h3>
+              <p id="primarySummary" class="summary-copy">
+                Live monitoring, uploads, and context-aware scoring will surface here.
+              </p>
+            </div>
+            <div class="flag-stack">
+              <span id="highPitchFlag" class="flag-chip is-hidden">High Pitch</span>
+              <span id="painFlag" class="flag-chip is-hidden">Pain Alert</span>
+              <span id="illnessFlag" class="flag-chip is-hidden">Illness Watch</span>
+            </div>
+          </div>
+
+          <div class="prediction-layout">
+            <article class="mini-card">
+              <p class="eyebrow">Reason Scores</p>
+              <div id="reasonBars" class="bar-list"></div>
+            </article>
+            <article class="mini-card">
+              <p class="eyebrow">Action Recommendation</p>
+              <p id="recommendationText" class="card-copy">No recommendation yet.</p>
+              <div id="tipCards" class="tip-list"></div>
+            </article>
+          </div>
+
+          <article class="mini-card">
+            <p class="eyebrow">Context Boosts</p>
+            <div id="contextSignals" class="chip-row"></div>
+          </article>
+        </section>
+
+        <section class="panel profile-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="profileLabel">Profile</p>
+              <h2>Baby Context</h2>
+            </div>
+          </div>
+
+          <form id="profileForm" class="form-grid">
+            <label class="field">
+              <span>Name</span>
+              <input id="babyNameInput" name="babyName" type="text" />
+            </label>
+            <label class="field">
+              <span>Birthdate</span>
+              <input id="birthdateInput" name="birthdate" type="date" />
+            </label>
+            <label class="field">
+              <span>Feeding Method</span>
+              <select id="feedingMethodInput" name="feedingMethod">
+                <option value="breast">Breast</option>
+                <option value="bottle">Bottle</option>
+                <option value="mixed">Mixed</option>
+                <option value="solids">Solids</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Caregivers</span>
+              <input id="caregiverInput" name="caregivers" type="text" placeholder="Parent 1, Parent 2" />
+            </label>
+            <label class="field span-2">
+              <span>Known Conditions</span>
+              <input id="conditionsInput" name="conditions" type="text" placeholder="Reflux, tongue tie, eczema..." />
+            </label>
+            <button id="saveProfileButton" class="primary-button span-2" type="submit">Save Profile</button>
+          </form>
+        </section>
+
+        <section class="panel quick-actions-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="careContextLabel">Care Context</p>
+              <h2>Quick Actions</h2>
+            </div>
+          </div>
+
+          <div class="quick-grid">
+            <form id="feedForm" class="mini-card action-form">
+              <div class="card-title-row">
+                <h3>Feed Log</h3>
+                <button class="text-button" data-now-target="feedTimeInput" type="button">Now</button>
+              </div>
+              <label class="field">
+                <span>Time</span>
+                <input id="feedTimeInput" type="datetime-local" />
+              </label>
+              <label class="field">
+                <span>Duration (min)</span>
+                <input id="feedDurationInput" type="number" min="1" max="90" step="1" />
+              </label>
+              <label class="field">
+                <span>Type</span>
+                <select id="feedTypeInput">
+                  <option value="breast">Breast</option>
+                  <option value="bottle">Bottle</option>
+                  <option value="solids">Solids</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Volume (oz)</span>
+                <input id="feedVolumeInput" type="number" min="0" max="12" step="0.5" />
+              </label>
+              <label class="field toggle-field span-2">
+                <span>Night Feed</span>
+                <input id="nightFeedInput" type="checkbox" />
+              </label>
+              <button class="primary-button span-2" type="submit">Save Feed</button>
+            </form>
+
+            <form id="sleepForm" class="mini-card action-form">
+              <div class="card-title-row">
+                <h3>Sleep Log</h3>
+              </div>
+              <label class="field">
+                <span>Start</span>
+                <input id="sleepStartInput" type="datetime-local" />
+              </label>
+              <label class="field">
+                <span>End</span>
+                <input id="sleepEndInput" type="datetime-local" />
+              </label>
+              <label class="field">
+                <span>Type</span>
+                <select id="sleepTypeInput">
+                  <option value="nap">Nap</option>
+                  <option value="night">Night</option>
+                </select>
+              </label>
+              <label class="field toggle-field">
+                <span>Training Mode</span>
+                <input id="sleepTrainingInput" type="checkbox" />
+              </label>
+              <button class="primary-button span-2" type="submit">Save Sleep</button>
+            </form>
+
+            <form id="diaperForm" class="mini-card action-form">
+              <div class="card-title-row">
+                <h3>Diaper Log</h3>
+                <button class="text-button" data-now-target="diaperTimeInput" type="button">Now</button>
+              </div>
+              <label class="field">
+                <span>Time</span>
+                <input id="diaperTimeInput" type="datetime-local" />
+              </label>
+              <label class="field">
+                <span>Type</span>
+                <select id="diaperKindInput">
+                  <option value="wet">Wet</option>
+                  <option value="dirty">Dirty</option>
+                  <option value="both">Both</option>
+                </select>
+              </label>
+              <button class="primary-button span-2" type="submit">Save Diaper</button>
+            </form>
+
+            <form id="symptomForm" class="mini-card action-form">
+              <div class="card-title-row">
+                <h3>Symptom Log</h3>
+                <button class="text-button" data-now-target="symptomTimeInput" type="button">Now</button>
+              </div>
+              <label class="field">
+                <span>Time</span>
+                <input id="symptomTimeInput" type="datetime-local" />
+              </label>
+              <label class="field">
+                <span>Symptom</span>
+                <select id="symptomTypeInput">
+                  <option value="fever">Fever</option>
+                  <option value="congestion">Congestion</option>
+                  <option value="rash">Rash</option>
+                  <option value="reflux">Reflux</option>
+                  <option value="teething">Teething</option>
+                </select>
+              </label>
+              <label class="field span-2">
+                <span>Note</span>
+                <input id="symptomNoteInput" type="text" />
+              </label>
+              <button class="primary-button span-2" type="submit">Save Symptom</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel analytics-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="todayLabel">Today</p>
+              <h2 id="dailySummaryHeading">Daily Summary</h2>
+            </div>
+          </div>
+
+          <div id="summaryCards" class="summary-grid"></div>
+
+          <div class="chart-grid">
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Timeline</p>
+              </div>
+              <div id="timelineChart" class="chart-frame"></div>
+            </article>
+
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Reason Breakdown</p>
+              </div>
+              <div class="donut-wrap">
+                <div id="reasonDonut"></div>
+                <div id="reasonLegend" class="legend-list"></div>
+              </div>
+            </article>
+
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Weekly Heatmap</p>
+              </div>
+              <div id="heatmapChart" class="chart-frame"></div>
+            </article>
+
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Cry Trend</p>
+              </div>
+              <div id="trendChart" class="chart-frame"></div>
+            </article>
+
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Sleep Totals</p>
+              </div>
+              <div id="sleepChart" class="chart-frame"></div>
+            </article>
+
+            <article class="mini-card chart-card">
+              <div class="chart-header">
+                <p class="eyebrow">Calendar</p>
+              </div>
+              <div id="calendarGrid" class="calendar-grid"></div>
+            </article>
+          </div>
+
+          <div class="insight-columns">
+            <article class="mini-card">
+              <p class="eyebrow">Weekly AI Summary</p>
+              <p id="weeklySummaryText" class="card-copy"></p>
+            </article>
+            <article class="mini-card">
+              <p class="eyebrow">Correlations</p>
+              <ul id="correlationList" class="compact-list"></ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel history-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="historyLabel">History</p>
+              <h2>Event Log</h2>
+            </div>
+            <div class="status-row">
+              <button id="exportCsvButton" class="ghost-button" type="button">Export CSV</button>
+              <button id="printButton" class="ghost-button" type="button">Print PDF</button>
+            </div>
+          </div>
+
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section class="panel handoff-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow" id="handoffLabel">Handoff</p>
+              <h2>Shift Summary</h2>
+            </div>
+            <button id="reportButton" class="ghost-button" type="button">Pediatrician Report</button>
+          </div>
+
+          <div class="handoff-grid">
+            <article class="mini-card">
+              <p class="eyebrow">Last 4 Hours</p>
+              <p id="handoffSummaryText" class="card-copy"></p>
+              <div id="handoffFeed" class="chip-row"></div>
+            </article>
+            <article class="mini-card">
+              <p class="eyebrow">Watch Flags</p>
+              <ul id="watchList" class="compact-list"></ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <audio id="audioPlayer" controls class="hidden-audio"></audio>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
